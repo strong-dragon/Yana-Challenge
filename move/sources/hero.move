@@ -19,6 +19,22 @@ public struct HeroMetadata has key, store {
 
 #[allow(lint(self_transfer))]
 public fun create_hero(name: String, image_url: String, power: u64, ctx: &mut TxContext) {
+
+     let hero = Hero {
+        id: object::new(ctx),
+        name,
+        image_url,
+        power,
+    };
+
+    transfer::public_transfer(hero, tx_context::sender(ctx));
+
+    let meta = HeroMetadata {
+        id: object::new(ctx),
+        timestamp: tx_context::epoch_timestamp_ms(ctx),
+    };
+    transfer::freeze_object(meta);
+
     
     // TODO: Create a new Hero struct with the given parameters
         // Hints:

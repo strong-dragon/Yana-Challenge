@@ -28,6 +28,17 @@ public struct ArenaCompleted has copy, drop {
 
 public fun create_arena(hero: Hero, ctx: &mut TxContext) {
 
+    let arena = Arena {
+        id: object::new(ctx),
+        warrior: hero,
+        owner: tx_context::sender(ctx),
+    };
+    event::emit(ArenaCreated {
+        arena_id: object::id(&arena),
+        timestamp: tx_context::epoch_timestamp_ms(ctx),
+    });
+    transfer::share_object(arena);
+
     // TODO: Create an arena object
         // Hints:
         // Use object::new(ctx) for unique ID
@@ -39,7 +50,28 @@ public fun create_arena(hero: Hero, ctx: &mut TxContext) {
 
 #[allow(lint(self_transfer))]
 public fun battle(hero: Hero, arena: Arena, ctx: &mut TxContext) {
-    
+
+    let Arena { id, warrior, owner } = arena;
+
+    if (challenge::hero::hero_power(&hero) >= challenge::hero::hero_power(&warrior)) {
+    event::emit(ArenaCompleted {
+        winner_hero_id: object::id(&hero),
+        loser_hero_id: object::id(&warrior),
+        timestamp: tx_context::epoch_timestamp_ms(ctx),
+    });
+    transfer::public_transfer(hero, tx_context::sender(ctx));
+    transfer::public_transfer(warrior, tx_context::sender(ctx));
+    } else {
+    event::emit(ArenaCompleted {
+        winner_hero_id: object::id(&warrior),
+        loser_hero_id: object::id(&hero),
+        timestamp: tx_context::epoch_timestamp_ms(ctx),
+    });
+    transfer::public_transfer(hero, owner);
+    transfer::public_transfer(warrior, owner);
+    };
+object::delete(id);
+
     // TODO: Implement battle logic
         // Hints:
         // Destructure arena to get id, warrior, and owner
